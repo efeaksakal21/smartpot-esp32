@@ -32,13 +32,9 @@ class HistoryScreen extends ConsumerWidget {
     final selection = ref.watch(historySelectionProvider);
     final notifier = ref.read(historySelectionProvider.notifier);
     final history = ref.watch(historyProvider(selection.range));
-    final log = ref
-        .watch(wateringLogProvider)
-        .when(
-          data: (log) => log,
-          loading: () => const <WateringEvent>[],
-          error: (_, _) => const <WateringEvent>[],
-        );
+    // `.value` keeps the last log while the stream reloads, so the list does
+    // not blink empty.
+    final log = ref.watch(wateringLogProvider).value ?? const <WateringEvent>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -101,7 +97,10 @@ class HistoryScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
+            // historyProvider re-fetches on every live reading; keep showing
+            // the previous chart meanwhile instead of flashing a spinner.
             history.when(
+              skipLoadingOnReload: true,
               loading: () => const SizedBox(
                 height: 300,
                 child: Center(child: CircularProgressIndicator()),
